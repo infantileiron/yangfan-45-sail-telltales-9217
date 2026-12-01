@@ -1,0 +1,190 @@
+{
+  "title": "帆芽帆校·风绳航态复盘片段分派",
+  "subtitle": "片段按课节分派给教练回看或列入讲解序列。",
+  "team": "帆芽帆校的 5 名教练在近岸回看学员两侧风绳记录",
+  "workflow": "记录员将双侧风绳、横倾和航向短窗与上课节编号汇总。教练标注一批典型片段，再按待复盘课节生成队列。",
+  "pain_points": [
+    "只回看横倾角会把迎风过紧和换舷回稳混在一起。",
+    "偏离训练范围的片段需要人工回看才能纳入示范。"
+  ],
+  "upstream": "课节风绳观测摘要与教练片段标签",
+  "downstream": "片段按课节分派给教练回看或列入讲解序列。",
+  "labels": {
+    "datasets": "风绳片段批",
+    "runs": "半监督传播实算",
+    "results": "航态与置信度",
+    "handoff": "课节教练回看单",
+    "input": "复盘置信门槛",
+    "action": "复看片段"
+  },
+  "algorithm": "半监督近邻图标签传播与课节复盘分派",
+  "method": "对教练标注和同池未标注片段拟合尺度并构造对称加权图，钳制教练标签后迭代传递。用固定图对从未入图的独立课节与待分派段作近邻外推。无标注连通分量、超出局部距离支持和置信不足均交教练。模型只提供复盘类别，适用于已记录的课节短窗。",
+  "seed_name": "帆芽帆校_sailing-replay_2026-11-29.csv",
+  "scenario": [
+    "导入 帆芽帆校_sailing-replay_2026-11-29.csv，核对课节隔离与标签覆盖。",
+    "运行图传播，检查独立课节的覆盖与准确率。",
+    "对待分派片段签发讲解或教练回看队列。"
+  ],
+  "columns": [
+    {
+      "key": "sample_id",
+      "label": "记录编号",
+      "type": "text",
+      "choices": null,
+      "optional": false
+    },
+    {
+      "key": "split",
+      "label": "用途",
+      "type": "text",
+      "choices": [
+        "教练标注",
+        "未标注",
+        "留出",
+        "待分派"
+      ],
+      "optional": false
+    },
+    {
+      "key": "session",
+      "label": "课节编号",
+      "type": "text",
+      "choices": null,
+      "optional": false
+    },
+    {
+      "key": "coach_label",
+      "label": "教练航态",
+      "type": "text",
+      "choices": [
+        "顺畅",
+        "迎风过紧",
+        "换舷回稳"
+      ],
+      "optional": true
+    },
+    {
+      "key": "windward",
+      "label": "上风风绳直顺比",
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "optional": false
+    },
+    {
+      "key": "leeward",
+      "label": "背风风绳直顺比",
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "optional": false
+    },
+    {
+      "key": "heel",
+      "label": "横倾均值 °",
+      "type": "number",
+      "min": 0,
+      "max": 35,
+      "optional": false
+    },
+    {
+      "key": "yaw",
+      "label": "航向偏差波动 °",
+      "type": "number",
+      "min": 0,
+      "max": 60,
+      "optional": false
+    },
+    {
+      "key": "settle",
+      "label": "换舷后回稳秒",
+      "type": "number",
+      "min": 0,
+      "max": 30,
+      "optional": false
+    },
+    {
+      "key": "start",
+      "label": "片段起点秒",
+      "type": "number",
+      "min": 0,
+      "max": 10000,
+      "optional": false
+    }
+  ],
+  "parameter": {
+    "key": "minimum_confidence",
+    "label": "自动分派置信度",
+    "default": 0.75,
+    "min": 0.55,
+    "max": 0.95,
+    "step": 0.01,
+    "description": "低于门槛的片段排入对应课节的教练回看队列。"
+  },
+  "result_columns": [
+    {
+      "key": "sample_id",
+      "label": "记录编号"
+    },
+    {
+      "key": "session",
+      "label": "课节"
+    },
+    {
+      "key": "start",
+      "label": "视频秒位"
+    },
+    {
+      "key": "sailing",
+      "label": "航态"
+    },
+    {
+      "key": "confidence",
+      "label": "传播置信度"
+    },
+    {
+      "key": "decision",
+      "label": "复盘分派"
+    }
+  ],
+  "chart": {
+    "key": "confidence",
+    "label": "传播置信度"
+  },
+  "verification": {
+    "path": "/api/domain/sailing-replay/{run_id}",
+    "assertions": [
+      {
+        "sample_id": "FY-P01",
+        "key": "sailing",
+        "value": "顺畅"
+      },
+      {
+        "sample_id": "FY-P02",
+        "key": "sailing",
+        "value": "迎风过紧"
+      },
+      {
+        "sample_id": "FY-P03",
+        "key": "sailing",
+        "value": "换舷回稳"
+      },
+      {
+        "sample_id": "FY-P04",
+        "key": "decision",
+        "value": "教练回看"
+      },
+      {
+        "sample_id": "FY-P05",
+        "key": "session",
+        "value": "出航-晨二"
+      },
+      {
+        "sample_id": "FY-P01",
+        "key": "confidence",
+        "min": 0.8,
+        "max": 1
+      }
+    ]
+  }
+}
