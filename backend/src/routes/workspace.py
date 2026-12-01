@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends
 from src.business.profile import PROFILE
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.schemas.requests import DependenceRequest, Import, ReviewRequest, RunRequest
+from src.services import audit, datasets, dependence, exports, reviews, runs
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -46,6 +46,19 @@ router.add_api_route("/runs/{run_id}/handoff.csv", exports.signed_download, meth
 @router.post("/runs/{run_id}/review", status_code=201)
 def review_run(run_id: str, body: ReviewRequest, account=Depends(reviewer)):
     return reviews.sign(run_id, body, account.email)
+
+
+@router.get("/dependence-checks")
+def list_dependence_checks():
+    return dependence.list_checks()
+
+
+@router.post("/dependence-checks", status_code=202)
+def queue_dependence_check(body: DependenceRequest, account=Depends(analyst)):
+    return dependence.submit(body, account.email)
+
+
+router.add_api_route("/dependence-checks/{check_id}", dependence.read, methods=["GET"])
 
 
 router.add_api_route("/reviews", reviews.list_reviews, methods=["GET"])

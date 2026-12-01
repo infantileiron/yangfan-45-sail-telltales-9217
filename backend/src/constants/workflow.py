@@ -14,6 +14,11 @@ class Stage(str, Enum):
     FAILED = "failed"
 
 
+class Kind(str, Enum):
+    PROPAGATION = "propagation"
+    DEPENDENCE = "dependence"
+
+
 class Decision(str, Enum):
     APPROVE = "approve"
     HOLD = "hold"

@@ -3,7 +3,7 @@ from fastapi.responses import FileResponse, Response
 
 from src.business.profile import PROFILE
 from src.config.settings import ARTIFACTS, Session
-from src.constants.workflow import Decision
+from src.constants.workflow import Decision, Kind
 from src.services import reviews, runs
 from src.utils.csv_data import render_csv
 
@@ -15,6 +15,8 @@ def result_keys():
 def download(run_id):
     with Session() as db:
         run = runs.require(db, run_id)
+        if run.kind != Kind.PROPAGATION.value:
+            raise HTTPException(409, "依赖核对没有片段明细导出，请读取核对结果。")
         if not run.artifact:
             raise HTTPException(409, "计算完成后才能导出。")
         path = ARTIFACTS / run.artifact
@@ -26,6 +28,8 @@ def download(run_id):
 def signed_download(run_id):
     with Session() as db:
         run = runs.require(db, run_id)
+        if run.kind != Kind.PROPAGATION.value:
+            raise HTTPException(409, "依赖核对不产生交接单。")
         review = reviews.lookup(db, run_id)
         if review is None or review.decision != Decision.APPROVE.value:
             raise HTTPException(409, "复核员签发后才能下载交接单。")

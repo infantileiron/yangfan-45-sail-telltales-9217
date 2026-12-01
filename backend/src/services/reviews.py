@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from src.config.settings import Session
-from src.constants.workflow import Decision, Stage
+from src.constants.workflow import Decision, Kind, Stage
 from src.models.review import Review
 from src.schemas.resources import review_view
 from src.services import runs
@@ -22,6 +22,8 @@ def list_reviews():
 def sign(run_id, body, reviewer):
     with Session.begin() as db:
         run = runs.require(db, run_id)
+        if run.kind != Kind.PROPAGATION.value:
+            raise HTTPException(409, "依赖核对不产生交接单。")
         if run.status != Stage.SUCCEEDED.value:
             raise HTTPException(409, "计算成功后才能签审。")
         if lookup(db, run_id) is not None:

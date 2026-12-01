@@ -26,6 +26,11 @@ class RunRequest(Request):
     parameter: FiniteFloat
 
 
+class DependenceRequest(Request):
+    run_id: Annotated[str, StringConstraints(min_length=36, max_length=36)]
+    label: Name
+
+
 class ReviewRequest(Request):
     decision: Decision
     samples: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=120)]], Field(max_length=500)]

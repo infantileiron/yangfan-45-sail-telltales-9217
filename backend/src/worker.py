@@ -18,7 +18,7 @@ def work():
             job = claim()
             HEARTBEAT.touch()
             if job:
-                execute(job)
+                execute(job, heartbeat=HEARTBEAT.touch)
             else:
                 try:
                     redis.brpop(WAKE_KEY, timeout=1)

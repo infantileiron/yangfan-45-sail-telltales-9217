@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from src.business.profile import PROFILE
 from src.config.settings import Session, redis
+from src.constants.workflow import Kind
 from src.models.run import Run
 from src.schemas.resources import run_view
 from src.services import datasets
@@ -13,6 +14,17 @@ from src.services.audit import record
 
 WAKE_KEY = "workbench:wake"
 logger = logging.getLogger(__name__)
+
+
+def wake(run_id):
+    """发出可选的唤醒信号；Redis 不可用时 worker 会轮询数据库。"""
+    try:
+        with redis.pipeline() as commands:
+            commands.lpush(WAKE_KEY, run_id)
+            commands.ltrim(WAKE_KEY, 0, 99)
+            commands.execute()
+    except RedisError:
+        logger.warning("Redis wake signal failed for %s. Worker will poll the database.", run_id)
 
 
 def require(db, run_id):
@@ -33,16 +45,11 @@ def submit(body, actor):
         raise HTTPException(422, f"「{control['label']}」超出允许范围。")
     with Session.begin() as db:
         datasets.require(db, body.dataset_id)
-        run = Run(dataset_id=body.dataset_id, label=body.label, parameter=body.parameter, actor=actor)
+        run = Run(dataset_id=body.dataset_id, kind=Kind.PROPAGATION.value, label=body.label,
+                  parameter=body.parameter, actor=actor)
         db.add(run)
         db.flush()
         record(db, actor, "run_queued", run.id)
         response = run_view(run)
-    try:
-        with redis.pipeline() as commands:
-            commands.lpush(WAKE_KEY, run.id)
-            commands.ltrim(WAKE_KEY, 0, 99)
-            commands.execute()
-    except RedisError:
-        logger.warning("Redis wake signal failed for %s. Worker will poll the database.", run.id)
+    wake(run.id)
     return response
